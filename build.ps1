@@ -14,12 +14,8 @@ if ($ver -cnotmatch '^V([0-9]+\.[0-9]+)$') { throw 'Invalid VERSION' }
     ('[assembly: AssemblyVersion("{0}.0.0")]' -f $Matches[1])
     ('[assembly: AssemblyInformationalVersion("{0}")]' -f $ver)
 ), [Text.Encoding]::ASCII)
-$png = [IO.File]::ReadAllBytes("$PSScriptRoot\assets\icon-192.png")
-[byte[]]$hdr = 0,0,1,0,1,0,192,192,0,0,1,0,32,0
-$hdr += [BitConverter]::GetBytes($png.Length)
-$hdr += [BitConverter]::GetBytes(22)
-[IO.File]::WriteAllBytes("$bin\ihomy.ico", $hdr + $png)
-$options = @('/nologo','/noconfig','/nostdlib+','/codepage:65001','/utf8output','/langversion:7.3','/optimize+','/platform:x64',"/win32icon:$bin\ihomy.ico","/resource:$bin\ihomy.ico,ihomy.ico","/resource:$PSScriptRoot\Theme.xaml,Theme.xaml","/resource:$PSScriptRoot\WifiMux.py,WifiMux.py")
+$icon = Join-Path $PSScriptRoot 'assets\signer.ico'
+$options = @('/nologo','/noconfig','/nostdlib+','/codepage:65001','/utf8output','/langversion:7.3','/optimize+','/platform:x64',"/win32icon:$icon","/resource:$icon,signer.ico","/resource:$PSScriptRoot\Theme.xaml,Theme.xaml","/resource:$PSScriptRoot\WifiMux.py,WifiMux.py")
 foreach ($name in 'mscorlib','System','System.Core','System.Xml','System.Xml.Linq','System.Security','System.Runtime.Serialization','System.Xaml','System.Drawing','System.Windows.Forms','System.IO.Compression','System.IO.Compression.FileSystem','System.Net.Http','System.Web.Extensions','System.Management') {
     $options += "/reference:$fx\$name.dll"
 }

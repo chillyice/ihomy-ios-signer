@@ -28,7 +28,7 @@ namespace IhomySigner
         int view;
         StackPanel body, nav;
         TextBlock status, subStatus, banner;
-        readonly System.Drawing.Icon appIcon;
+        const string IconResource = "signer.ico";
 
         public Manager(Settings settings)
         {
@@ -45,10 +45,15 @@ namespace IhomySigner
             var assembly=Assembly.GetExecutingAssembly();
             using (var stream=assembly.GetManifestResourceStream("Theme.xaml"))
                 Resources=(ResourceDictionary)System.Windows.Markup.XamlReader.Load(stream);
-            using (var stream=assembly.GetManifestResourceStream("ihomy.ico"))
-            using (var original=new System.Drawing.Icon(stream, 48, 48))
-                appIcon=(System.Drawing.Icon)original.Clone();
-            Icon=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(appIcon.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
+            using (var stream=assembly.GetManifestResourceStream(IconResource))
+            {
+                // Keep the ICO decoder for the title bar and select a sharp frame for the 40 DIP logo.
+                var decoder=new IconBitmapDecoder(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
+                var frames=decoder.Frames.OrderBy(f=>f.PixelWidth).ToArray();
+                double pixels=40*VisualTreeHelper.GetDpi(this).DpiScaleX;
+                Icon=frames.FirstOrDefault(f=>f.PixelWidth>=pixels)??frames.Last();
+            }
+            RenderOptions.SetBitmapScalingMode(this,BitmapScalingMode.HighQuality);
             BuildShell();
             RefreshView();
             StateChanged += (sender,e)=> { if (WindowState==WindowState.Minimized) Hide(); };
@@ -62,7 +67,12 @@ namespace IhomySigner
             menu.Items.Add("检查设备和续签时间",null,(s,e)=>Scan(true));
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add("退出", null, (s,e)=>Quit());
-            tray=new Forms.NotifyIcon { Icon=appIcon, Text=Program.Title, ContextMenuStrip=menu, Visible=true };
+            System.Drawing.Icon trayIcon;
+            using (var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(IconResource))
+            using (var original=new System.Drawing.Icon(stream,Forms.SystemInformation.SmallIconSize))
+                trayIcon=(System.Drawing.Icon)original.Clone();
+            tray=new Forms.NotifyIcon { Icon=trayIcon, Text=Program.Title, ContextMenuStrip=menu, Visible=true };
+            tray.Disposed+=(s,e)=>trayIcon.Dispose();
             tray.DoubleClick+=(s,e)=>Restore();
             tray.BalloonTipClicked+=(s,e)=>Restore();
             timer.Interval=TimeSpan.FromMinutes(30);
@@ -88,7 +98,6 @@ namespace IhomySigner
             tray.Visible=false;
             tray.ContextMenuStrip.Dispose();
             tray.Dispose();
-            appIcon.Dispose();
             Application.Current.Shutdown();
         }
 

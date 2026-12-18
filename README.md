@@ -12,7 +12,7 @@ Projects/
 └── ihomy-ios-signer/  签名管理器
 ~~~
 
-- 管理器使用自己的 `VERSION` 和 `assets/icon-192.png`。图标来自主仓库 `frontend/public/app-icons/window-dark/icon-192.png`。保留拆分时的 V18.8，以后独立迭代。
+- 管理器版本由本仓库的 `VERSION` 独立维护。项目图标使用松绿色门扉与金色钢笔尖，透明原图为 `assets/signer.png`。更换原图后运行 `./build-icon.ps1` 生成 `assets/signer.ico`，再运行 `./build.ps1 -Test` 验证。
 - `Releases.cs` 读取主项目的 [iOS 构建工作流](https://github.com/chillyice/ihomy/blob/main/.github/workflows/ios-ipa.yml) 产生的构建信息。修改分支、产物命名或来源校验时，同步核对主项目 `frontend/src/utils/appUpdate.js` 及本仓库 `tests/ReleaseTests.cs`。
 - `PackageInfo.cs` 验证 `top.ihomy.app` 和 HealthKit 声明。主项目更改包名或权限时，用新的原始 IPA 运行这里的测试。
 - 最初的 19 个文件来自主仓库 `aa535c3c3c33e87aedd5bfeb86e54dffbb235b27` 的 `ios-signer/`，对应本仓库根提交 `229c093`。在同级目录布局下，可用 `git -C ../ihomy status -sb` 查看配套仓库状态。本机另设 Git 别名，在这里运行 `git ihomy-status`，在主仓库运行 `git signer-status`。这些别名只读，保存在各自的本地 Git 配置中。
