@@ -1,1 +1,21 @@
 bin/
+obj/
+.vs/
+*.user
+*.log
+
+# 本机安装包、Apple 签名资料和登录配置
+*.ipa
+*.app/
+*.mobileprovision
+*.p12
+*.p8
+*.cer
+*.key
+*.pem
+*.pfx
+*.dpapi
+.env
+.env.*
+Packages/
+xtool-*/

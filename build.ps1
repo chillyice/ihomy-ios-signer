@@ -6,7 +6,7 @@ $compiler = Get-ChildItem -LiteralPath "$env:ProgramFiles\dotnet\sdk" -Filter cs
 if (!$compiler) { throw 'Install a .NET SDK with Roslyn.' }
 $bin = Join-Path $PSScriptRoot 'bin'
 [void][IO.Directory]::CreateDirectory($bin)
-$ver = [IO.File]::ReadAllText("$PSScriptRoot\..\VERSION").Trim()
+$ver = [IO.File]::ReadAllText("$PSScriptRoot\VERSION").Trim()
 if ($ver -cnotmatch '^V([0-9]+\.[0-9]+)$') { throw 'Invalid VERSION' }
 [IO.File]::WriteAllLines("$bin\Version.cs", @(
     'using System.Reflection;'
@@ -14,7 +14,7 @@ if ($ver -cnotmatch '^V([0-9]+\.[0-9]+)$') { throw 'Invalid VERSION' }
     ('[assembly: AssemblyVersion("{0}.0.0")]' -f $Matches[1])
     ('[assembly: AssemblyInformationalVersion("{0}")]' -f $ver)
 ), [Text.Encoding]::ASCII)
-$png = [IO.File]::ReadAllBytes("$PSScriptRoot\..\frontend\public\app-icons\window-dark\icon-192.png")
+$png = [IO.File]::ReadAllBytes("$PSScriptRoot\assets\icon-192.png")
 [byte[]]$hdr = 0,0,1,0,1,0,192,192,0,0,1,0,32,0
 $hdr += [BitConverter]::GetBytes($png.Length)
 $hdr += [BitConverter]::GetBytes(22)

@@ -2,6 +2,21 @@
 
 Windows 当前用户的 WPF 托盘程序，用 xtool 1.25.0 为个人测试手机重签并安装同一份 ihomy IPA。版本取自仓库根目录 `VERSION`，手机 App 的版本取自导入的安装包，两者独立。
 
+## 与 ihomy 的关系
+
+本仓库维护 Windows 签名管理器。配套的 [ihomy 主项目](https://github.com/chillyice/ihomy) 维护手机 App、Web 资源和 IPA 构建。两个仓库可以独立克隆、构建和提交。本机目录约定如下。
+
+~~~
+Projects/
+├── ihomy/             主项目
+└── ihomy-ios-signer/  签名管理器
+~~~
+
+- 管理器使用自己的 `VERSION` 和 `assets/icon-192.png`。图标来自主仓库 `frontend/public/app-icons/window-dark/icon-192.png`。保留拆分时的 V18.8，以后独立迭代。
+- `Releases.cs` 读取主项目的 [iOS 构建工作流](https://github.com/chillyice/ihomy/blob/main/.github/workflows/ios-ipa.yml) 产生的构建信息。修改分支、产物命名或来源校验时，同步核对主项目 `frontend/src/utils/appUpdate.js` 及本仓库 `tests/ReleaseTests.cs`。
+- `PackageInfo.cs` 验证 `top.ihomy.app` 和 HealthKit 声明。主项目更改包名或权限时，用新的原始 IPA 运行这里的测试。
+- 最初的 19 个文件来自主仓库 `aa535c3c3c33e87aedd5bfeb86e54dffbb235b27` 的 `ios-signer/`，对应本仓库根提交 `229c093`。在同级目录布局下，可用 `git -C ../ihomy status -sb` 查看配套仓库状态。本机另设 Git 别名，在这里运行 `git ihomy-status`，在主仓库运行 `git signer-status`。这些别名只读，保存在各自的本地 Git 配置中。
+
 ## 使用
 
 1. 启动 Windows 的 Apple Mobile Device Service、Bonjour 和 Docker Desktop（Linux 容器）。首次用 USB 连接并信任设备。在 iTunes 的设备摘要中启用「通过 Wi-Fi 与此 iPhone 同步」并应用。拔线后点击「刷新连接」，确认出现 Wi-Fi。使用 Apple 设备 App 时在「通用」中启用「接入 Wi-Fi 时显示此设备」。
@@ -19,6 +34,6 @@ Windows 当前用户的 WPF 托盘程序，用 xtool 1.25.0 为个人测试手�
 
 ## 构建和验证
 
-Windows x64、.NET Framework 4.8 和含 Roslyn 的 .NET SDK。用 PowerShell 在仓库根运行 `./ios-signer/build.ps1 -Test`。可通过环境变量 `IHOMY_TEST_IPA` 指定本机原始 IPA。测试使用模拟设备和独立临时配置，不执行真实签名。`-Install` 将程序部署到当前用户 Programs 目录并创建快捷方式。
+Windows x64、.NET Framework 4.8 和含 Roslyn 的 .NET SDK。用 PowerShell 在仓库根运行 `./build.ps1 -Test`。可通过环境变量 `IHOMY_TEST_IPA` 指定本机原始 IPA。测试使用模拟设备和独立临时配置，不执行真实签名。`-Install` 将程序部署到当前用户 Programs 目录并创建快捷方式。
 
 依赖本机原签名助手的配套文件、Docker Desktop 的 desktop-linux 上下文和已缓存的固定 Linux 镜像，确切摘要见 Bridge.cs。安装脚本从原助手目录复制校验过的 xtool、Debian 依赖包和可选的 USB 健康权限检查脚本。登录和签名不依赖 Python 主机环境，附加的健康检查工具使用本机 Python 3.14。不要把个人安装包、Apple 资料或 Docker 卷提交到仓库。
