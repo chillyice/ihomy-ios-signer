@@ -136,9 +136,13 @@ namespace IhomySigner
             Hint("正在检测 USB 和 Wi-Fi…");
             found=new List<FoundDevice>();
             discovery="连接检查未完成";
-            found=await Task.Run(()=>Program.Tool.Discover());
+            var ids=config.Phones.Select(p=>p.Udid).ToArray();
+            var detected=await Task.Run(()=>Program.Tool.Probe(ids));
+            found=detected.Devices;
             scanned=DateTime.UtcNow;
-            discovery=found.Count(d=>d.Usb)+" 台 USB  ·  "+found.Count(d=>!d.Usb)+" 台 Wi-Fi";
+            discovery=(detected.UsbFailed?"USB 检测失败":found.Count(d=>d.Usb)+" 台 USB")+"  ·  "+
+                (detected.WifiFailed?"Wi-Fi 检测失败":found.Count(d=>!d.Usb)+" 台 Wi-Fi");
+            if (detected.WifiFailed) note="无线检测失败，请解锁 iPhone 后刷新。若仍未连接，请检查 Apple 移动设备服务和 Bonjour，或接入 USB。";
         }
 
         void Scan(bool scheduled)

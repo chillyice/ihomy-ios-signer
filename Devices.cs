@@ -34,7 +34,7 @@ namespace IhomySigner
                     Space(B("管理签名账户",()=>Go(1)),18)), "White",25));
             }
             foreach (var phone in config.Phones) DeviceCard(phone);
-            body.Children.Add(Space(Split(T("无线连接需要在 iTunes 的「摘要」中开启「通过 Wi-Fi 与此 iPhone 同步」。",12,Muted),
+            body.Children.Add(Space(Split(T("首次开启 Wi-Fi 同步后，管理器会尝试直接连接已绑定的手机。",12,Muted),
                 B("连接说明",()=>Go(4))),1,8));
         }
 

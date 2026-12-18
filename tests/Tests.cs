@@ -14,6 +14,8 @@ namespace IhomySigner
         {
             CoreTests.Run();
             Console.WriteLine("OK  schedule, bindings, accounts and DPAPI");
+            WifiResolverTests.Run();
+            Console.WriteLine("OK  paired Wi-Fi address resolution");
             BridgeTests.Run();
             Console.WriteLine("OK  xtool parser and failure isolation");
             ReleaseTests.Run();

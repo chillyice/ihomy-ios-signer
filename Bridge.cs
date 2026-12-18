@@ -41,7 +41,7 @@ namespace IhomySigner
         }
 
         private static Reply Run(IEnumerable<string> args, int seconds, string container = null,
-                                 bool interactive = false, string device = null)
+                                 bool interactive = false, string pipeData = null)
         {
             // 登录时由 GUI 父进程直接创建 docker.exe 控制台，不能重定向其输入、密码或验证码。
             var psi = new ProcessStartInfo(Docker, "--context desktop-linux " + string.Join(" ", args.Select(Quote))) {
@@ -57,9 +57,9 @@ namespace IhomySigner
                 {
                     stdout = proc.StandardOutput.ReadToEndAsync();
                     stderr = proc.StandardError.ReadToEndAsync();
-                    if (device != null)
+                    if (pipeData != null)
                     {
-                        byte[] line = Encoding.ASCII.GetBytes(device + "\n");
+                        byte[] line = Encoding.ASCII.GetBytes(pipeData + "\n");
                         proc.StandardInput.BaseStream.Write(line, 0, line.Length);
                     }
                     proc.StandardInput.Close();
@@ -122,7 +122,7 @@ export USBMUXD_SOCKET_ADDRESS=""$addr:27015""
 
         private enum Mode { Scan, Install, Status, Login }
         private Reply Execute(Mode mode, bool usb = false, string volume = null, string device = null,
-                              string ipa = null, string hash = null)
+                              string ipa = null, string hash = null, string routes = "")
         {
             string tag = "ihomy-signer-" + Guid.NewGuid().ToString("N");
             var cmd = new List<string> {
@@ -150,7 +150,19 @@ export USBMUXD_SOCKET_ADDRESS=""$addr:27015""
                 cmd.AddRange(new[] { "--mount","type=volume,source=" + volume + ",target=/root,volume-nocopy" +
                     (mode == Mode.Status ? ",readonly" : "") });
             }
-            const string xtool = "/tmp/squashfs-root/AppRun";
+            // 仅在本次 Wi-Fi 检测或安装中使用。映射走 stdin，不落盘、不进 Docker 参数。
+            bool mapped = !usb && !string.IsNullOrEmpty(routes) && (mode == Mode.Scan || mode == Mode.Install);
+            string input = device;
+            string xtool = "/tmp/squashfs-root/AppRun";
+            if (mapped)
+            {
+                if (mode == Mode.Scan) cmd.Add("-i");
+                input = (device == null ? "" : device + "\n") + routes;
+                using (var stream = typeof(Bridge).Assembly.GetManifestResourceStream("WifiMux.py"))
+                using (var reader = new StreamReader(stream, Encoding.UTF8))
+                    sh.Append("cat > /tmp/ihomy_wifi.py <<'IHOMY_PY'\n").Append(reader.ReadToEnd()).Append("\nIHOMY_PY\n");
+                xtool = "python -IB /tmp/ihomy_wifi.py";
+            }
             string link = usb ? "--usb" : "--network";
             int wait;
             switch (mode)
@@ -164,7 +176,8 @@ export USBMUXD_SOCKET_ADDRESS=""$addr:27015""
                     // 设备 ID 通过管道传递，不放进宿主机命令行。不交互，撤证确认只送一次 no。
                     sh.Append("IFS= read -r target\ncp /input.ipa /tmp/ihomy.ipa\n")
                         .Append("echo '").Append(hash).Append("  ihomy.ipa' | sha256sum --check --status || exit 82\n")
-                        .Append("printf 'no\\n' | timeout -k 5 300 " + xtool + " install " + link + " --udid \"$target\" /tmp/ihomy.ipa");
+                        .Append(mapped ? "" : "printf 'no\\n' | ")
+                        .Append("exec timeout -k 5 300 " + xtool + " install " + link + " --udid \"$target\" /tmp/ihomy.ipa");
                     wait = 355;
                     break;
                 case Mode.Status:
@@ -179,7 +192,7 @@ export USBMUXD_SOCKET_ADDRESS=""$addr:27015""
                     break;
             }
             cmd.AddRange(new[] { Image, "sh", "-ec", sh.ToString().Replace("\r", "") });
-            return Run(cmd, wait, tag, mode == Mode.Login, device);
+            return Run(cmd, wait, tag, mode == Mode.Login, input);
         }
 
         public static List<FoundDevice> ParseDevices(string text, bool usb)
@@ -199,7 +212,15 @@ export USBMUXD_SOCKET_ADDRESS=""$addr:27015""
             return list;
         }
 
-        public List<FoundDevice> Discover()
+        public List<FoundDevice> Discover() => Probe(Array.Empty<string>()).Devices;
+
+        public sealed class Detection
+        {
+            public List<FoundDevice> Devices;
+            public bool WifiFailed, UsbFailed;
+        }
+
+        public Detection Probe(string[] bound)
         {
             try
             {
@@ -207,14 +228,17 @@ export USBMUXD_SOCKET_ADDRESS=""$addr:27015""
                 var scans = new[] { false, true }.Select(usb => Task.Run(() => {
                     try
                     {
-                        var r = Execute(Mode.Scan, usb);
+                        var r = Execute(Mode.Scan, usb, routes: usb ? "" : WifiResolver.Resolve(bound));
                         return r.Code == 0 ? ParseDevices(r.Text, usb) : null;
                     }
                     catch { return null; }
                 })).ToArray();
                 Task.WaitAll(scans);
                 if (scans.All(t => t.Result == null)) throw new InvalidOperationException();
-                return scans.Where(t => t.Result != null).SelectMany(t => t.Result).ToList();
+                return new Detection {
+                    Devices = scans.Where(t => t.Result != null).SelectMany(t => t.Result).ToList(),
+                    WifiFailed = scans[0].Result == null, UsbFailed = scans[1].Result == null
+                };
             }
             catch { throw new InvalidOperationException("设备检测失败，请检查 Docker Desktop、签名工具和 Apple 移动设备服务。"); }
         }
@@ -288,7 +312,10 @@ export USBMUXD_SOCKET_ADDRESS=""$addr:27015""
             try
             {
                 if (!IsLoggedIn(volume)) return Fail("请先登录该签名账户。", account: true);
-                var r = Execute(Mode.Install, usb, volume, udid, ipa, sha256);
+                // 地址可能随手机休眠变化。安装前仅重新解析本次指定的设备。
+                var routes = usb ? "" : WifiResolver.Resolve(new[] { udid });
+                var r = Execute(Mode.Install, usb, volume, udid, ipa, sha256, routes);
+                if (r.Code == 86) return Fail("无线地址已变化，请解锁手机并刷新连接，或改用 USB。");
                 return ParseInstall(r.Text, r.Code);
             }
             catch { return Fail("签名环境不可用，请检查 Docker Desktop 和本地依赖。"); }

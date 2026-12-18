@@ -89,6 +89,7 @@ namespace IhomySigner
         [STAThread]
         public static int Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == AppleDiscovery.Switch) return AppleDiscovery.Run();
             bool first;
             using (var gate = new Mutex(true, @"Local\ihomy-sign-manager-1", out first))
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ihomy-sign-manager-open-1"))

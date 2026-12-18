@@ -25,6 +25,15 @@ Projects/
 4. 选择「我的设备 → 添加设备」，按设备尾号核对、选择账号并绑定。新设备首次安装须手动确认。原手机可在部署时根据本人确认的一次成功记录初始化，其他设备不会自动加入。更换账户时重新计时。
 5. 开启「设置 → 自动续签」和该设备的自动续签。关闭窗口或最小化将隐藏到托盘，双击托盘图标恢复，右键可完全退出。登录 Windows 时从当前用户启动项启动，无需管理员权限。
 
+## 关闭 iTunes 后的无线连接
+
+首次用 USB 开启 Wi-Fi 同步并在管理器绑定后，可以退出 iTunes。保留 Apple Mobile Device Service、Bonjour 和本机 Apple 设备支持组件。管理器不启动 iTunes，不重启系统服务，也不更改网络设置。
+
+1. 电脑保持唤醒，Docker Desktop 已启动。iPhone 和电脑接入同一局域网。解锁手机后，在「我的设备」点「刷新连接」。
+2. 每次检测都会查看 Windows 已配对设备列表。缺少已绑定的手机时，`AppleDiscovery.cs` 在限时子进程中短暂订阅 Apple 设备通知，随后重新查询。该步骤依赖本机 Apple 组件提供的接口，失败时仍尝试常规检测。
+3. Apple 服务有时只提供 Windows 网卡上的 IPv6 链路本地地址。`WifiResolver.cs` 只处理已绑定的设备，核对网卡、Bonjour 服务和主机的 IPv6，再选取唯一匹配的私有 IPv4。`WifiMux.py` 在本次 Docker 容器的回环地址上适配发现信息，保留原始设备标识和配对验证。每次安装前重新解析，无持久地址缓存。
+4. 手机休眠、无线网络隔离或设备没有可用 IPv4 都可能影响连接。此时解锁再刷新，仍不可用就接 USB。显示 Wi-Fi 已连接表示 xtool 已识别设备，实际安装还需要有效的签名账户及设备授权。
+
 ## 续签行为
 
 - 每次启动和每 30 分钟按已绑定的 UDID 检测，USB 和 Wi-Fi 都在时只走 USB。成功满 5 天进入续签窗口，按设备逐台重签并覆盖安装。倒计时按上次确认成功加 7 天估计，具体以 Apple 的描述文件为准。电脑睡眠、Docker 不可用、手机锁屏、账号失效或服务异常均可延迟续签。
@@ -35,5 +44,7 @@ Projects/
 ## 构建和验证
 
 Windows x64、.NET Framework 4.8 和含 Roslyn 的 .NET SDK。用 PowerShell 在仓库根运行 `./build.ps1 -Test`。可通过环境变量 `IHOMY_TEST_IPA` 指定本机原始 IPA。测试使用模拟设备和独立临时配置，不执行真实签名。`-Install` 将程序部署到当前用户 Programs 目录并创建快捷方式。
+
+用 `python -B tests/test_wifi_mux.py` 单独测试容器中的地址适配，测试使用本机 Python 3 和模拟数据。运行时适配脚本已嵌入 exe，使用原有 Docker 镜像中的 Python。
 
 依赖本机原签名助手的配套文件、Docker Desktop 的 desktop-linux 上下文和已缓存的固定 Linux 镜像，确切摘要见 Bridge.cs。安装脚本从原助手目录复制校验过的 xtool、Debian 依赖包和可选的 USB 健康权限检查脚本。登录和签名不依赖 Python 主机环境，附加的健康检查工具使用本机 Python 3.14。不要把个人安装包、Apple 资料或 Docker 卷提交到仓库。

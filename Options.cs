@@ -113,9 +113,9 @@ namespace IhomySigner
             body.Children.Add(Box(Stack(boot,Space(T("关闭或最小化窗口后，管理器在托盘中运行。右击托盘图标可完全退出。",13,Muted),8,19),
                 auto,Space(T("满 5 天后每半小时检查已绑定设备。暂时失败至少等一小时，登录或证书问题会暂停。时间按 7 天有效期估算。",13,Muted),8))));
             body.Children.Add(Box(Stack(T("在家使用 Wi-Fi 续签",17,Ink,true),
-                Space(T("1. 用 USB 连接并信任电脑。在 iTunes 中打开设备的「摘要」，勾选「通过 Wi-Fi 与此 iPhone 同步」并应用。",14,Muted),13),
-                Space(T("2. 手机与电脑接入同一局域网，保持电脑唤醒并运行 Docker Desktop。拔线后，在「我的设备」点「刷新连接」。",14,Muted),10),
-                Space(T("3. 未发现手机时，请解锁并接上 USB。两种连接同时存在时优先使用线缆。",14,Muted),10,16),
+                Space(T("1. 首次用 USB 连接并信任电脑，在 iTunes「摘要」开启 Wi-Fi 同步并应用，然后在管理器中绑定手机。",14,Muted),13),
+                Space(T("2. 日常可退出 iTunes。保持电脑唤醒、手机同网，运行 Docker Desktop、Apple 移动设备服务和 Bonjour。",14,Muted),10),
+                Space(T("3. 解锁手机后在「我的设备」刷新。无线不可用时接入 USB，两种连接同时可用时优先 USB。",14,Muted),10,16),
                 B("查看 Apple 设置说明",()=>OpenUrl("https://support.apple.com/zh-cn/108347")))));
             body.Children.Add(T("每次续签会重新签名并覆盖安装，可能中断正在使用的 App。管理器会拒绝弹出的撤证确认。",13,Muted));
         }
